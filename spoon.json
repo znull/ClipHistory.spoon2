@@ -1,0 +1,7 @@
+{
+    "name": "ClipHistory",
+    "author": "Jason Lunz <znull@github.com>",
+    "version": "1.0.0",
+    "description": "Maccy-inspired clipboard history manager with SQLite storage, Light/Dark preview pane, and Vision OCR.",
+    "minimumHSVersion": "1.0.0-beta.3"
+}
