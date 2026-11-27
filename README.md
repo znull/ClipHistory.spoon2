@@ -1,6 +1,6 @@
 # ClipHistory.spoon2
 
-A Maccy-inspired clipboard history manager for [Hammerspoon 2](https://github.com/Hammerspoon/hammerspoon2).
+A [Maccy](https://github.com/p0deje/Maccy)-inspired clipboard history manager for [Hammerspoon 2](https://github.com/Hammerspoon/hammerspoon2).
 
 ## Features
 
