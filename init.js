@@ -456,6 +456,13 @@ function hasMultiItems() {
         && typeof hs.pasteboard.writeItems === 'function'
 }
 
+function hasMultiURLs() {
+    return typeof hs !== 'undefined'
+        && hs.pasteboard
+        && typeof hs.pasteboard.readURLs === 'function'
+        && typeof hs.pasteboard.writeURLs === 'function'
+}
+
 function hasImageFromBytes() {
     return typeof HSImage !== 'undefined' && typeof HSImage.fromUint8Array === 'function'
 }
@@ -654,6 +661,15 @@ function enqueueOCR(itemId, onDone) {
 // --- Pasteboard capture ---
 
 function readCurrentItems(allTypes) {
+    // Prefer resolved file URLs for Finder file copies so file:///.file/id=...
+    // references become readable paths and Finder can paste them back with sandbox extensions.
+    if (allTypes.includes(UTI.FILE_URL) && hasMultiURLs()) {
+        const fileURLs = (hs.pasteboard.readURLs() || []).filter(u => u.startsWith('file://'))
+        if (fileURLs.length > 0) {
+            return fileURLs.map(u => ({ [UTI.FILE_URL]: utf8Encode(u) }))
+        }
+    }
+
     if (hasMultiItems()) {
         const wanted = filterPersistableUTIs(allTypes)
         if (wanted.length === 0) return []
@@ -890,7 +906,24 @@ function restoreItem(itemId, opts) {
     }
 
     let ok = false
-    if (hasMultiItems()) {
+    if (item.kind === 'files') {
+        const fileURLs = rawRows
+            .filter(r => r.uti === UTI.FILE_URL)
+            .map(r => utf8Decode(r.data).trim())
+            .filter(Boolean)
+        if (removeFormatting) {
+            const plainPaths = fileURLs.map(decodeFileURL).join('\n')
+            ok = plainPaths ? hs.pasteboard.writeString(plainPaths) : false
+        } else if (fileURLs.length > 0) {
+            if (hasMultiURLs()) {
+                ok = hs.pasteboard.writeURLs(fileURLs)
+            } else if (hasMultiItems()) {
+                ok = hs.pasteboard.writeItems(fileURLs.map(u => ({ [UTI.FILE_URL]: u })))
+            } else {
+                ok = hs.pasteboard.writeURL(fileURLs[0])
+            }
+        }
+    } else if (hasMultiItems()) {
         const byIndex = new Map()
         for (const r of rows) {
             if (!byIndex.has(r.item_index)) byIndex.set(r.item_index, {})
